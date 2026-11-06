@@ -1,8 +1,33 @@
 # Catalog Service
 
-Manages the bookstore catalog and stock.
+The catalog service stores four books in SQLite and provides REST endpoints for searching books, viewing book details, and updating price or stock.
 
-Planned endpoints:
-- GET /search/<topic>
-- GET /info/<item_number>
-- PUT /update/<item_number>
+## Setup
+
+From the repository root, install Flask:
+
+```powershell
+python -m pip install -r catalog/requirements.txt
+```
+
+## Run
+
+From the repository root:
+
+```powershell
+python catalog/app.py
+```
+
+The service runs at `http://127.0.0.1:5001`.
+
+## Endpoints
+
+- `GET /search/<topic>` - returns book IDs and titles for a topic.
+- `GET /info/<item_number>` - returns a book's title, quantity, and price.
+- `PUT /update/<item_number>` - updates its price, quantity, or both using a JSON body.
+
+Example update body:
+
+```json
+{"price": 55}
+```
