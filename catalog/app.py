@@ -1,8 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-from flask import Flask, jsonify
-
+from flask import Flask, jsonify, request
 DB_PATH = Path(__file__).with_name("catalog.db")
 app = Flask(__name__)
 
@@ -84,7 +83,57 @@ def book_info(item_number):
         "quantity": quantity,
         "price": price,
     })
+@app.put("/update/<int:item_number>")
+def update_book(item_number):
+    data = request.get_json(silent=True)
 
+    if not isinstance(data, dict) or not data:
+        return jsonify({"error": "Send price and/or quantity as JSON"}), 400
+
+    allowed_fields = {"price", "quantity"}
+    if not set(data).issubset(allowed_fields):
+        return jsonify({"error": "Only price and quantity can be updated"}), 400
+
+    if "price" in data:
+        price = data["price"]
+        if isinstance(price, bool) or not isinstance(price, (int, float)) or price < 0:
+            return jsonify({"error": "price must be a non-negative number"}), 400
+
+    if "quantity" in data:
+        quantity = data["quantity"]
+        if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 0:
+            return jsonify({"error": "quantity must be a non-negative integer"}), 400
+
+    assignments = []
+    values = []
+
+    for field in ("price", "quantity"):
+        if field in data:
+            assignments.append(f"{field} = ?")
+            values.append(data[field])
+
+    values.append(item_number)
+
+    with sqlite3.connect(DB_PATH) as connection:
+        cursor = connection.execute(
+            f"UPDATE books SET {', '.join(assignments)} WHERE id = ?",
+            values,
+        )
+
+        if cursor.rowcount == 0:
+            return jsonify({"error": "Book not found"}), 404
+
+        row = connection.execute(
+            "SELECT title, quantity, price FROM books WHERE id = ?",
+            (item_number,),
+        ).fetchone()
+
+    title, quantity, price = row
+    return jsonify({
+        "title": title,
+        "quantity": quantity,
+        "price": price,
+    })
 
 if __name__ == "__main__":
     initialize_database()
