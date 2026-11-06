@@ -1,0 +1,140 @@
+import sqlite3
+from pathlib import Path
+
+from flask import Flask, jsonify, request
+DB_PATH = Path(__file__).with_name("catalog.db")
+app = Flask(__name__)
+
+BOOKS = [
+    (1, "How to get a good grade in DOS in 40 minutes a day", "distributed systems", 40, 5),
+    (2, "RPCs for Noobs", "distributed systems", 50, 5),
+    (3, "Xen and the Art of Surviving Undergraduate School", "undergraduate school", 45, 5),
+    (4, "Cooking for the Impatient Undergrad", "undergraduate school", 35, 5),
+]
+
+
+def initialize_database():
+    with sqlite3.connect(DB_PATH) as connection:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS books (
+                id INTEGER PRIMARY KEY,
+                title TEXT NOT NULL,
+                topic TEXT NOT NULL,
+                price REAL NOT NULL,
+                quantity INTEGER NOT NULL CHECK (quantity >= 0)
+            )
+        """)
+
+        count = connection.execute(
+            "SELECT COUNT(*) FROM books"
+        ).fetchone()[0]
+
+        if count == 0:
+            connection.executemany(
+                """
+                INSERT INTO books (id, title, topic, price, quantity)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                BOOKS,
+            )
+            print("Catalog initialized with four books.")
+        else:
+            print(f"Catalog already has {count} books; keeping existing data.")
+
+
+@app.get("/search/<path:topic>")
+def search_books(topic):
+    with sqlite3.connect(DB_PATH) as connection:
+        connection.row_factory = sqlite3.Row
+        rows = connection.execute(
+            """
+            SELECT id, title
+            FROM books
+            WHERE lower(topic) = lower(?)
+            ORDER BY id
+            """,
+            (topic.strip(),),
+        ).fetchall()
+
+    return jsonify([
+        {"id": row["id"], "title": row["title"]}
+        for row in rows
+    ])
+
+
+@app.get("/info/<int:item_number>")
+def book_info(item_number):
+    with sqlite3.connect(DB_PATH) as connection:
+        row = connection.execute(
+            """
+            SELECT title, quantity, price
+            FROM books
+            WHERE id = ?
+            """,
+            (item_number,),
+        ).fetchone()
+
+    if row is None:
+        return jsonify({"error": "Book not found"}), 404
+
+    title, quantity, price = row
+    return jsonify({
+        "title": title,
+        "quantity": quantity,
+        "price": price,
+    })
+@app.put("/update/<int:item_number>")
+def update_book(item_number):
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict) or not data:
+        return jsonify({"error": "Send price and/or quantity as JSON"}), 400
+
+    allowed_fields = {"price", "quantity"}
+    if not set(data).issubset(allowed_fields):
+        return jsonify({"error": "Only price and quantity can be updated"}), 400
+
+    if "price" in data:
+        price = data["price"]
+        if isinstance(price, bool) or not isinstance(price, (int, float)) or price < 0:
+            return jsonify({"error": "price must be a non-negative number"}), 400
+
+    if "quantity" in data:
+        quantity = data["quantity"]
+        if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 0:
+            return jsonify({"error": "quantity must be a non-negative integer"}), 400
+
+    assignments = []
+    values = []
+
+    for field in ("price", "quantity"):
+        if field in data:
+            assignments.append(f"{field} = ?")
+            values.append(data[field])
+
+    values.append(item_number)
+
+    with sqlite3.connect(DB_PATH) as connection:
+        cursor = connection.execute(
+            f"UPDATE books SET {', '.join(assignments)} WHERE id = ?",
+            values,
+        )
+
+        if cursor.rowcount == 0:
+            return jsonify({"error": "Book not found"}), 404
+
+        row = connection.execute(
+            "SELECT title, quantity, price FROM books WHERE id = ?",
+            (item_number,),
+        ).fetchone()
+
+    title, quantity, price = row
+    return jsonify({
+        "title": title,
+        "quantity": quantity,
+        "price": price,
+    })
+
+if __name__ == "__main__":
+    initialize_database()
+    app.run(host="127.0.0.1", port=5001, debug=True)
