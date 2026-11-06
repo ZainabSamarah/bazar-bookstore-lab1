@@ -63,6 +63,29 @@ def search_books(topic):
     ])
 
 
+@app.get("/info/<int:item_number>")
+def book_info(item_number):
+    with sqlite3.connect(DB_PATH) as connection:
+        row = connection.execute(
+            """
+            SELECT title, quantity, price
+            FROM books
+            WHERE id = ?
+            """,
+            (item_number,),
+        ).fetchone()
+
+    if row is None:
+        return jsonify({"error": "Book not found"}), 404
+
+    title, quantity, price = row
+    return jsonify({
+        "title": title,
+        "quantity": quantity,
+        "price": price,
+    })
+
+
 if __name__ == "__main__":
     initialize_database()
     app.run(host="127.0.0.1", port=5001, debug=True)
