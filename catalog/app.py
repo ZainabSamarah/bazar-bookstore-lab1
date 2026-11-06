@@ -1,7 +1,10 @@
 import sqlite3
 from pathlib import Path
 
+from flask import Flask, jsonify
+
 DB_PATH = Path(__file__).with_name("catalog.db")
+app = Flask(__name__)
 
 BOOKS = [
     (1, "How to get a good grade in DOS in 40 minutes a day", "distributed systems", 40, 5),
@@ -40,5 +43,26 @@ def initialize_database():
             print(f"Catalog already has {count} books; keeping existing data.")
 
 
+@app.get("/search/<path:topic>")
+def search_books(topic):
+    with sqlite3.connect(DB_PATH) as connection:
+        connection.row_factory = sqlite3.Row
+        rows = connection.execute(
+            """
+            SELECT id, title
+            FROM books
+            WHERE lower(topic) = lower(?)
+            ORDER BY id
+            """,
+            (topic.strip(),),
+        ).fetchall()
+
+    return jsonify([
+        {"id": row["id"], "title": row["title"]}
+        for row in rows
+    ])
+
+
 if __name__ == "__main__":
     initialize_database()
+    app.run(host="127.0.0.1", port=5001, debug=True)
