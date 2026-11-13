@@ -1,0 +1,70 @@
+services:
+  catalog:
+    build: ./catalog
+    environment:
+      CATALOG_DB_PATH: /data/catalog.db
+    ports:
+      - "5001:5001"
+    volumes:
+      - catalog_data:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/health', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  order:
+    build: ./order
+    environment:
+      CATALOG_URL: http://catalog:5001
+      ORDER_DB_PATH: /data/orders.db
+    depends_on:
+      catalog:
+        condition: service_healthy
+    ports:
+      - "5002:5002"
+    volumes:
+      - order_data:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5002/health', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  frontend:
+    build: ./frontend
+    environment:
+      CATALOG_URL: http://catalog:5001
+      ORDER_URL: http://order:5002
+      PORT: "5000"
+    depends_on:
+      catalog:
+        condition: service_healthy
+      order:
+        condition: service_healthy
+    ports:
+      - "8000:5000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  catalog_data:
+  order_data:

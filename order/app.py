@@ -8,7 +8,7 @@ from threading import Lock
 import requests
 from flask import Flask, jsonify
 
-DB_PATH = Path(__file__).with_name("orders.db")
+DB_PATH = Path(os.environ.get("ORDER_DB_PATH", Path(__file__).with_name("orders.db")))
 CATALOG_URL = os.environ.get("CATALOG_URL", "http://127.0.0.1:5001").rstrip("/")
 app = Flask(__name__)
 purchase_lock = Lock()
@@ -132,7 +132,7 @@ def purchase_book(item_number):
         app.logger.exception("Could not save order after updating catalog stock")
         return jsonify({"error": "Stock was updated but the order could not be saved"}), 500
 
-    print(f"bought book {title}")
+    print(f"bought book {title}", flush=True)
     return jsonify({
         "order_id": order_id,
         "item_number": item_number,
@@ -144,4 +144,4 @@ def purchase_book(item_number):
 
 if __name__ == "__main__":
     initialize_database()
-    app.run(host="0.0.0.0", port=5002, debug=True)
+    app.run(host="0.0.0.0", port=5002, debug=False)
