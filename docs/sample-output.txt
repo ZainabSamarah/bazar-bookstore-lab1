@@ -29,5 +29,17 @@ Request failed (409): Book is out of stock
 Order-service console:
 "POST /purchase/3 HTTP/1.1" 409 -
 
+Front-end console:
+"GET /search/distributed%20systems HTTP/1.1" 200 -
+"GET /info/2 HTTP/1.1" 200 -
+"POST /purchase/2 HTTP/1.1" 201 -
+"POST /purchase/3 HTTP/1.1" 409 -
+
+Catalog console:
+"GET /search/distributed%20systems HTTP/1.1" 200 -
+"GET /info/2 HTTP/1.1" 200 -
+"PUT /update/2 HTTP/1.1" 200 -
+"PUT /update/3 HTTP/1.1" 200 -
+
 PS> Invoke-RestMethod -Uri 'http://127.0.0.1:5002/orders'
 Order history contained the three successful purchases saved during local development. The failed out-of-stock request was not recorded.
