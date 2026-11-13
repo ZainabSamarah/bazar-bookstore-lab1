@@ -1,8 +1,9 @@
+import os
 import sqlite3
 from pathlib import Path
 
 from flask import Flask, jsonify, request
-DB_PATH = Path(__file__).with_name("catalog.db")
+DB_PATH = Path(os.environ.get("CATALOG_DB_PATH", Path(__file__).with_name("catalog.db")))
 app = Flask(__name__)
 
 BOOKS = [
@@ -14,6 +15,7 @@ BOOKS = [
 
 
 def initialize_database():
+    """Create the book table and seed it only when it is empty."""
     with sqlite3.connect(DB_PATH) as connection:
         connection.execute("""
             CREATE TABLE IF NOT EXISTS books (
@@ -44,6 +46,7 @@ def initialize_database():
 
 @app.get("/search/<path:topic>")
 def search_books(topic):
+    """Return the catalog entries assigned to a topic."""
     with sqlite3.connect(DB_PATH) as connection:
         connection.row_factory = sqlite3.Row
         rows = connection.execute(
@@ -62,8 +65,14 @@ def search_books(topic):
     ])
 
 
+@app.get("/health")
+def health():
+    return jsonify({"status": "ok", "service": "catalog"})
+
+
 @app.get("/info/<int:item_number>")
 def book_info(item_number):
+    """Return the current price and stock for one book."""
     with sqlite3.connect(DB_PATH) as connection:
         row = connection.execute(
             """
@@ -85,6 +94,7 @@ def book_info(item_number):
     })
 @app.put("/update/<int:item_number>")
 def update_book(item_number):
+    """Update a book's price and/or absolute stock quantity."""
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict) or not data:
@@ -137,4 +147,4 @@ def update_book(item_number):
 
 if __name__ == "__main__":
     initialize_database()
-    app.run(host="127.0.0.1", port=5001, debug=True)
+    app.run(host="0.0.0.0", port=5001, debug=False)

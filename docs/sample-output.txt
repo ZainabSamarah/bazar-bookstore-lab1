@@ -1,0 +1,54 @@
+Bazar.com local end-to-end run - 2026-11-13
+Services ran in separate local processes: catalog (5001), order (5002), front end (8000).
+
+PS> python client.py search "distributed systems"
+Books in distributed systems:
+  1: How to get a good grade in DOS in 40 minutes a day
+  2: RPCs for Noobs
+
+PS> python client.py info 2
+RPCs for Noobs (item 2)
+  Price: 55.0
+  In stock: 4
+
+PS> python client.py purchase 2
+Purchase successful: RPCs for Noobs
+  Order ID: 3
+  Price: 55.0
+  Remaining stock: 3
+
+Order-service console:
+bought book RPCs for Noobs
+"POST /purchase/2 HTTP/1.1" 201 -
+
+For the out-of-stock case, item 3 quantity was temporarily set to zero through the catalog update endpoint, then restored to five.
+
+PS> python client.py purchase 3
+Request failed (409): Book is out of stock
+
+Order-service console:
+"POST /purchase/3 HTTP/1.1" 409 -
+
+Front-end console:
+"GET /search/distributed%20systems HTTP/1.1" 200 -
+"GET /info/2 HTTP/1.1" 200 -
+"POST /purchase/2 HTTP/1.1" 201 -
+"POST /purchase/3 HTTP/1.1" 409 -
+
+Catalog console:
+"GET /search/distributed%20systems HTTP/1.1" 200 -
+"GET /info/2 HTTP/1.1" 200 -
+"PUT /update/2 HTTP/1.1" 200 -
+"PUT /update/3 HTTP/1.1" 200 -
+
+PS> Invoke-RestMethod -Uri 'http://127.0.0.1:5002/orders'
+[
+  {"id": 3, "item_number": 2, "book_title": "RPCs for Noobs", "price": 55.0,
+   "purchased_at": "2026-11-13 10:10:37"},
+  {"id": 2, "item_number": 1,
+   "book_title": "How to get a good grade in DOS in 40 minutes a day", "price": 40.0,
+   "purchased_at": "2026-11-13 10:08:44"},
+  {"id": 1, "item_number": 2, "book_title": "RPCs for Noobs", "price": 55.0,
+   "purchased_at": "2026-11-13 09:57:45"}
+]
+The failed out-of-stock request was not recorded.

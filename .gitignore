@@ -1,2 +1,4 @@
 __pycache__/
+.venv/
 catalog/catalog.db
+order/orders.db
