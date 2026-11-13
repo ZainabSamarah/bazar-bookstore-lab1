@@ -24,6 +24,27 @@ def initialize_database():
         """)
 
 
+@app.get("/health")
+def health():
+    return jsonify({"status": "ok", "service": "order"})
+
+
+@app.get("/orders")
+def list_orders():
+    """Return persisted orders, newest first."""
+    with sqlite3.connect(DB_PATH) as connection:
+        connection.row_factory = sqlite3.Row
+        rows = connection.execute(
+            """
+            SELECT id, item_number, book_title, price, purchased_at
+            FROM orders
+            ORDER BY id DESC
+            """
+        ).fetchall()
+
+    return jsonify([dict(row) for row in rows])
+
+
 @app.post("/purchase/<int:item_number>")
 def purchase_book(item_number):
     try:
