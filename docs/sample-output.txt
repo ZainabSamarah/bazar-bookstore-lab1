@@ -42,4 +42,13 @@ Catalog console:
 "PUT /update/3 HTTP/1.1" 200 -
 
 PS> Invoke-RestMethod -Uri 'http://127.0.0.1:5002/orders'
-Order history contained the three successful purchases saved during local development. The failed out-of-stock request was not recorded.
+[
+  {"id": 3, "item_number": 2, "book_title": "RPCs for Noobs", "price": 55.0,
+   "purchased_at": "2026-11-13 10:10:37"},
+  {"id": 2, "item_number": 1,
+   "book_title": "How to get a good grade in DOS in 40 minutes a day", "price": 40.0,
+   "purchased_at": "2026-11-13 10:08:44"},
+  {"id": 1, "item_number": 2, "book_title": "RPCs for Noobs", "price": 55.0,
+   "purchased_at": "2026-11-13 09:57:45"}
+]
+The failed out-of-stock request was not recorded.
