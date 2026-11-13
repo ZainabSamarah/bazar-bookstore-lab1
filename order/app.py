@@ -1,7 +1,9 @@
 import math
 import os
 import sqlite3
+from functools import wraps
 from pathlib import Path
+from threading import Lock
 
 import requests
 from flask import Flask, jsonify
@@ -9,6 +11,17 @@ from flask import Flask, jsonify
 DB_PATH = Path(__file__).with_name("orders.db")
 CATALOG_URL = os.environ.get("CATALOG_URL", "http://127.0.0.1:5001").rstrip("/")
 app = Flask(__name__)
+purchase_lock = Lock()
+
+
+def serialize_purchases(function):
+    """Serialize purchases handled by this order-service process."""
+    @wraps(function)
+    def wrapped(*args, **kwargs):
+        with purchase_lock:
+            return function(*args, **kwargs)
+
+    return wrapped
 
 
 def initialize_database():
@@ -46,6 +59,7 @@ def list_orders():
 
 
 @app.post("/purchase/<int:item_number>")
+@serialize_purchases
 def purchase_book(item_number):
     try:
         catalog_response = requests.get(
