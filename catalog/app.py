@@ -15,8 +15,8 @@ app = Flask(__name__)
 write_lock = Lock()
 
 
-def serialize_catalog_write(function):
-    """Keep this replica's inventory writes in a single order."""
+def serialize_inventory_access(function):
+    """Keep info reads outside the interval between invalidation and commit."""
     @wraps(function)
     def wrapped(*args, **kwargs):
         with write_lock:
@@ -121,6 +121,7 @@ def health():
 
 
 @app.get("/info/<int:item_number>")
+@serialize_inventory_access
 def book_info(item_number):
     """Return the current price and stock for one book."""
     with sqlite3.connect(DB_PATH) as connection:
@@ -143,7 +144,7 @@ def book_info(item_number):
         "price": price,
     })
 @app.put("/update/<int:item_number>")
-@serialize_catalog_write
+@serialize_inventory_access
 def update_book(item_number):
     """Update a book's price and/or absolute stock quantity."""
     data = request.get_json(silent=True)
@@ -228,7 +229,7 @@ def update_book(item_number):
 
 
 @app.put("/replica/update/<int:item_number>")
-@serialize_catalog_write
+@serialize_inventory_access
 def apply_replica_update(item_number):
     """Invalidate this cache and apply a peer's catalog write without forwarding it."""
     data = request.get_json(silent=True)
@@ -276,7 +277,7 @@ def invalidate_book(item_number):
 
 
 @app.post("/decrement/<int:item_number>")
-@serialize_catalog_write
+@serialize_inventory_access
 def decrement_stock(item_number):
     """Atomically reserve one item and synchronously mirror the new quantity."""
     with sqlite3.connect(DB_PATH) as connection:
@@ -309,7 +310,7 @@ def decrement_stock(item_number):
 
 
 @app.put("/replica/quantity/<int:item_number>")
-@serialize_catalog_write
+@serialize_inventory_access
 def apply_replica_quantity(item_number):
     data = request.get_json(silent=True)
     quantity = data.get("quantity") if isinstance(data, dict) else None
