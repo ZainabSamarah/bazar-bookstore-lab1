@@ -6,7 +6,7 @@ from threading import RLock
 from urllib.parse import quote
 
 import requests
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 
 CATALOG_URLS = [url.strip().rstrip("/") for url in os.environ.get(
     "CATALOG_URLS", os.environ.get("CATALOG_URL", "http://127.0.0.1:5001")
@@ -40,15 +40,16 @@ def forward_request(method, url):
     return jsonify(payload), response.status_code
 
 
-def cached_catalog_get(key, url):
-    """Serve recent catalog reads from a bounded in-memory LRU cache."""
-    with cache_lock:
-        if key in cache:
-            cache.move_to_end(key)
-            app.logger.info("Catalog cache hit: %s", key)
-            return jsonify(cache[key]), 200
+def cached_catalog_get(key, url, use_cache=True):
+    """Serve a catalog read from LRU storage or fetch it from a replica."""
+    if use_cache:
+        with cache_lock:
+            if key in cache:
+                cache.move_to_end(key)
+                app.logger.info("Catalog cache hit: %s", key)
+                return jsonify(cache[key]), 200
 
-    app.logger.info("Catalog cache miss: %s", key)
+    app.logger.info("Catalog cache %s: %s", "miss" if use_cache else "bypassed", key)
     replica = next_healthy_replica("catalog", CATALOG_URLS)
     if replica is None:
         return jsonify({"error": "Catalog service is unavailable"}), 503
@@ -62,7 +63,7 @@ def cached_catalog_get(key, url):
     except ValueError:
         return jsonify({"error": "A backend service returned invalid JSON"}), 502
 
-    if response.status_code == 200 and CACHE_MAX_ITEMS:
+    if use_cache and response.status_code == 200 and CACHE_MAX_ITEMS:
         with cache_lock:
             cache[key] = payload
             cache.move_to_end(key)
@@ -89,7 +90,10 @@ def search(topic):
 @app.get("/info/<int:item_number>")
 def book_info(item_number):
     app.logger.info("Requesting catalog information for book %s", item_number)
-    return cached_catalog_get(("info", item_number), f"/info/{item_number}")
+    bypass_cache = request.args.get("cache", "on").casefold() == "off"
+    return cached_catalog_get(
+        ("info", item_number), f"/info/{item_number}", use_cache=not bypass_cache
+    )
 
 
 @app.post("/purchase/<int:item_number>")

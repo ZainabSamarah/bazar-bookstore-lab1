@@ -7,7 +7,7 @@ Bazar.com is a Flask bookstore carried forward from Lab 1. Lab 2 adds the three 
 1. Add the three new titles while preserving existing catalog stock and prices.
 2. Cache successful catalog search and info reads in a bounded LRU cache. Catalog writes invalidate book info before writing and abort if invalidation fails.
 3. Route cache misses and purchases round-robin across healthy replicas. Catalog changes and orders are synchronously copied to their peer replicas. New replica databases copy the current primary data at startup.
-4. Measure read, purchase, invalidation, and post-invalidation miss latency with `benchmark.py`; record actual results in `docs/performance.md`.
+4. Measure uncached and cached reads, purchases, catalog updates, and reads after invalidation with `benchmark.py`; record actual results in `docs/performance.md`.
 
 ## Services and ports
 
@@ -69,6 +69,6 @@ With the Compose stack running, run:
 python benchmark.py --iterations 20
 ```
 
-The script reports average read miss and hit times, purchase time, catalog update time, and the first read after invalidation. It raises stock before purchase measurements, so use a disposable database volume if preserving the current inventory matters. Run at least three times and enter the measured values and host details in `docs/performance.md`; performance varies by machine.
+The script reports average uncached and cached read times, the latency reduction from caching, purchase time, catalog update time, and the first read after invalidation. It raises stock before purchase measurements, so use a disposable database volume if preserving the current inventory matters. Run at least three times and enter the measured values and host details in `docs/performance.md`; performance varies by machine.
 
 See [docs/design.md](docs/design.md) for the design, tradeoffs, limitations, and request flow. `docs/sample-output.txt` records the Lab 1 run; add actual Lab 2 output after running the replicated Compose deployment.

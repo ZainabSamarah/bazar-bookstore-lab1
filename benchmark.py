@@ -39,13 +39,12 @@ def main():
     catalog = args.catalog_url.rstrip("/")
     info_url = f"{base}/info/{args.item}"
 
-    cold_reads = []
+    uncached_reads = []
     for _ in range(args.iterations):
-        call(f"{base}/cache/clear", method="POST")
-        elapsed, status = call(info_url)
+        elapsed, status = call(f"{info_url}?cache=off")
         if status != 200:
-            raise SystemExit(f"Info request failed with HTTP {status}")
-        cold_reads.append(elapsed)
+            raise SystemExit(f"Uncached info request failed with HTTP {status}")
+        uncached_reads.append(elapsed)
 
     call(f"{base}/cache/clear", method="POST")
     elapsed, status = call(info_url)
@@ -92,10 +91,17 @@ def main():
             raise SystemExit(f"Purchase failed with HTTP {status}")
         purchase_times.append(elapsed)
 
+    uncached_average = statistics.mean(uncached_reads)
+    warm_average = statistics.mean(warm_reads)
+    improvement = (
+        (uncached_average - warm_average) / uncached_average * 100
+        if uncached_average else 0
+    )
     print(json.dumps({
         "iterations": args.iterations,
-        "cold_cache_read_average_ms": average(cold_reads),
-        "warm_cache_read_average_ms": average(warm_reads),
+        "uncached_read_average_ms": round(uncached_average, 3),
+        "cached_read_average_ms": round(warm_average, 3),
+        "cached_read_latency_reduction_percent": round(improvement, 2),
         "catalog_update_and_invalidation_average_ms": average(update_times),
         "post_invalidation_read_average_ms": average(post_invalidation_times),
         "purchase_average_ms": average(purchase_times),
