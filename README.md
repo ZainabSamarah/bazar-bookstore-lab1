@@ -71,4 +71,13 @@ python benchmark.py --iterations 20
 
 The script reports average uncached and cached read times, the latency reduction from caching, purchase time, catalog update time, and the first read after invalidation. It raises stock before purchase measurements, so use a disposable database volume if preserving the current inventory matters. Run at least three times and enter the measured values and host details in `docs/performance.md`; performance varies by machine.
 
-See [docs/design.md](docs/design.md) for the design, tradeoffs, limitations, and request flow. `docs/sample-output.txt` records the Lab 1 run; add actual Lab 2 output after running the replicated Compose deployment.
+For isolated checks and a local five-service run without Docker, run:
+
+```powershell
+python -m unittest discover -s tests -v
+python scripts/local_lab2_evaluation.py --iterations 20 --runs 3
+```
+
+The evaluation harness uses temporary SQLite databases and loopback HTTP servers; it does not change Lab 1 data. Its output is recorded in `docs/lab2-output.json`. The performance table explains which network and container costs are excluded.
+
+See [docs/design.md](docs/design.md) for the design, tradeoffs, limitations, and request flow. `docs/sample-output.txt` records the Lab 1 run, and `docs/lab2-output.json` records the verified Lab 2 run.

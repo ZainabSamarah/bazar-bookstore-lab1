@@ -1,0 +1,56 @@
+{
+  "verification": {
+    "catalog_search_ids": [
+      1,
+      2,
+      5
+    ],
+    "initial_stock": 5,
+    "stock_after_purchase_on_both_catalog_replicas": 4,
+    "cache_refreshed_after_purchase": true,
+    "orders_on_both_replicas": [
+      1,
+      1
+    ],
+    "out_of_stock_status": 409,
+    "out_of_stock_order_count_unchanged": true
+  },
+  "measurements": [
+    {
+      "run": 1,
+      "iterations": 20,
+      "uncached_read_average_ms": 33.144,
+      "cached_read_average_ms": 10.734,
+      "cached_read_latency_reduction_percent": 67.61,
+      "catalog_update_and_invalidation_average_ms": 63.685,
+      "post_invalidation_read_average_ms": 35.829,
+      "purchase_average_ms": 176.031
+    },
+    {
+      "run": 2,
+      "iterations": 20,
+      "uncached_read_average_ms": 34.435,
+      "cached_read_average_ms": 11.901,
+      "cached_read_latency_reduction_percent": 65.44,
+      "catalog_update_and_invalidation_average_ms": 61.242,
+      "post_invalidation_read_average_ms": 49.247,
+      "purchase_average_ms": 183.933
+    },
+    {
+      "run": 3,
+      "iterations": 20,
+      "uncached_read_average_ms": 41.193,
+      "cached_read_average_ms": 12.071,
+      "cached_read_latency_reduction_percent": 70.7,
+      "catalog_update_and_invalidation_average_ms": 64.852,
+      "post_invalidation_read_average_ms": 42.991,
+      "purchase_average_ms": 176.311
+    }
+  ],
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.3",
+    "measurement_mode": "five local Flask HTTP services, in one process, temporary SQLite databases; Docker networking and host-to-container latency excluded",
+    "iterations_per_run": 20
+  }
+}
