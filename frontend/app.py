@@ -8,13 +8,19 @@ from urllib.parse import quote
 import requests
 from flask import Flask, jsonify
 
-CATALOG_URL = os.environ.get("CATALOG_URL", "http://127.0.0.1:5001").rstrip("/")
-ORDER_URL = os.environ.get("ORDER_URL", "http://127.0.0.1:5002").rstrip("/")
+CATALOG_URLS = [url.strip().rstrip("/") for url in os.environ.get(
+    "CATALOG_URLS", os.environ.get("CATALOG_URL", "http://127.0.0.1:5001")
+).split(",") if url.strip()]
+ORDER_URLS = [url.strip().rstrip("/") for url in os.environ.get(
+    "ORDER_URLS", os.environ.get("ORDER_URL", "http://127.0.0.1:5002")
+).split(",") if url.strip()]
 CACHE_MAX_ITEMS = max(0, int(os.environ.get("CACHE_MAX_ITEMS", "128")))
 
 app = Flask(__name__)
 cache = OrderedDict()
 cache_lock = RLock()
+replica_lock = RLock()
+replica_positions = {"catalog": 0, "order": 0}
 
 
 def forward_request(method, url):
@@ -43,8 +49,11 @@ def cached_catalog_get(key, url):
             return jsonify(cache[key]), 200
 
     app.logger.info("Catalog cache miss: %s", key)
+    replica = next_healthy_replica("catalog", CATALOG_URLS)
+    if replica is None:
+        return jsonify({"error": "Catalog service is unavailable"}), 503
     try:
-        response = requests.get(f"{CATALOG_URL}{url}", timeout=10)
+        response = requests.get(f"{replica}{url}", timeout=10)
     except requests.RequestException:
         app.logger.exception("Could not reach catalog service")
         return jsonify({"error": "A backend service is unavailable"}), 503
@@ -86,7 +95,28 @@ def book_info(item_number):
 @app.post("/purchase/<int:item_number>")
 def purchase(item_number):
     app.logger.info("Forwarding purchase request for book %s", item_number)
-    return forward_request("POST", f"{ORDER_URL}/purchase/{item_number}")
+    replica = next_healthy_replica("order", ORDER_URLS)
+    if replica is None:
+        return jsonify({"error": "Order service is unavailable"}), 503
+    return forward_request("POST", f"{replica}/purchase/{item_number}")
+
+
+def next_healthy_replica(kind, replicas):
+    """Choose a healthy service instance in round-robin order."""
+    if not replicas:
+        return None
+    with replica_lock:
+        start = replica_positions[kind] % len(replicas)
+        replica_positions[kind] += 1
+    for offset in range(len(replicas)):
+        replica = replicas[(start + offset) % len(replicas)]
+        try:
+            if requests.get(f"{replica}/health", timeout=1).ok:
+                app.logger.info("Selected %s replica %s", kind, replica)
+                return replica
+        except requests.RequestException:
+            app.logger.warning("%s replica unavailable: %s", kind, replica)
+    return None
 
 
 @app.post("/invalidate/<int:item_number>")

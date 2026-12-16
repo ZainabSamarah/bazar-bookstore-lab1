@@ -1,31 +1,35 @@
 # Bazar.com Bookstore
 
-A three-service online bookstore for four books. The front end exposes a small REST API, the catalog service owns book details and inventory, and the order service checks stock and records purchases.
+Bazar.com is a Flask bookstore carried forward from Lab 1. Lab 2 adds the three required books, an in-memory front-end cache, cache invalidation, two catalog replicas, and two order replicas.
 
-## Lab 2 progress
+## Lab 2 implementation steps
 
-- Step 1: The catalog includes the three new Lab 2 books. Existing databases gain missing rows without resetting stock or prices.
-- Step 2: The front end caches successful catalog search and info responses in a bounded LRU cache. Catalog writes invalidate the book-info entry before changing the database; if the cache cannot be reached, the write is aborted. `GET /cache` reports cache use and `POST /cache/clear` clears it for measurements.
+1. Add the three new titles while preserving existing catalog stock and prices.
+2. Cache successful catalog search and info reads in a bounded LRU cache. Catalog writes invalidate book info before writing and abort if invalidation fails.
+3. Route cache misses and purchases round-robin across healthy replicas. Catalog changes and orders are synchronously copied to their peer replicas. New replica databases copy the current primary data at startup.
+4. Measure read, purchase, invalidation, and post-invalidation miss latency with `benchmark.py`; record actual results in `docs/performance.md`.
 
-## Architecture and ports
+## Services and ports
 
-| Service | Port | Main responsibility |
+| Service | Host port | Role |
 | --- | ---: | --- |
-| Front end | 8000 on the host (5000 in its container) | Accept search, info, and purchase requests and route them to the backend services |
-| Catalog | 5001 | Search books, return book details, and update price or quantity in SQLite |
-| Order | 5002 | Check catalog stock, decrement quantity, and persist the order in SQLite |
+| Front end | 8000 | Client API, LRU cache, round-robin load balancing |
+| Catalog replica 1 | 5001 | Primary catalog database, cache invalidation, write replication |
+| Catalog replica 2 | Internal 5001 | Catalog read replica, synchronized writes |
+| Order replica 1 | 5002 | Purchase API and persistent order history |
+| Order replica 2 | Internal 5002 | Purchase replica with synchronized order history |
 
-The command-line client runs on the host and sends requests to the front-end service.
+Only the front end is required for normal client use. The two host ports on replica 1 are kept available for administration and measurements.
 
 ## Run with Docker Compose
 
-Install and start Docker Desktop with Docker Compose available, then run these commands from the repository root:
+Start Docker Desktop, then from the repository root run:
 
 ```powershell
 docker compose up --build
 ```
 
-In a second terminal, use the client:
+In a second terminal:
 
 ```powershell
 python client.py search "distributed systems"
@@ -33,11 +37,11 @@ python client.py info 2
 python client.py purchase 2
 ```
 
-Open `http://127.0.0.1:8000/health` to check the front-end service. Stop the services with `Ctrl+C`, then run `docker compose down`. SQLite databases persist in named volumes. `docker compose down -v` also deletes those volumes and their stored catalog and order data.
+Check `http://127.0.0.1:8000/health`. To stop the services, press `Ctrl+C` and run `docker compose down`. The first catalog and order replicas reuse the Lab 1 named volumes; the second replicas use their own volumes and synchronize on startup. `docker compose down -v` deletes the stored databases.
 
 ## Run locally without Docker
 
-Install dependencies in the same Python environment:
+Install the dependencies:
 
 ```powershell
 python -m pip install -r catalog/requirements.txt
@@ -45,26 +49,26 @@ python -m pip install -r order/requirements.txt
 python -m pip install -r frontend/requirements.txt
 ```
 
-Start the catalog service in one terminal and the order service in a second terminal. In a third terminal, start the front end on port 8000:
-
-```powershell
-# Terminal 1
-python catalog/app.py
-# Terminal 2
-python order/app.py
-# Terminal 3
-$env:PORT = "8000"
-python frontend/app.py
-```
-
-The local defaults connect the front end to `127.0.0.1:5001` and `127.0.0.1:5002`. The front end uses port 5000 by default; set `PORT=8000` so the client uses the same host port as it does with Compose. Set `CATALOG_URL`, `ORDER_URL`, `CATALOG_DB_PATH`, or `ORDER_DB_PATH` to override the defaults.
+Run five PowerShell terminals from the repository root. Use ports 5001 and 5003 for catalog replicas, 5002 and 5004 for order replicas, and 8000 for the front end. Configure `CATALOG_PEER_URL` on both catalog processes, `CATALOG_SYNC_FROM_URL` on catalog 2, `ORDER_PEER_URL` on both order processes, and `ORDER_SYNC_FROM_URL` on order 2. Both order processes use `CATALOG_URLS=http://127.0.0.1:5001,http://127.0.0.1:5003` for reads and `CATALOG_WRITE_URL=http://127.0.0.1:5001` for atomic stock changes. Set the front end's `CATALOG_URLS` and `ORDER_URLS` to the corresponding comma-separated pairs. Each service accepts a `PORT` environment variable; Docker Compose sets internal ports automatically.
 
 ## REST API
 
-- `GET /search/<topic>` returns matching item numbers and titles.
-- `GET /info/<item_number>` returns title, price, and stock.
-- `POST /purchase/<item_number>` checks stock, updates inventory, and records an order. Out-of-stock requests return HTTP 409.
-- `GET /orders` returns the saved order history.
-- `GET /health` is available on each service for health checks.
+- `GET /search/<topic>` and `GET /info/<item_number>` are client reads. Successful responses are cached by the front end.
+- `POST /purchase/<item_number>` routes to an order replica. Out-of-stock responses use HTTP 409.
+- `PUT /update/<item_number>` changes catalog price or absolute quantity and invalidates cached info first.
+- `GET /orders` returns the selected order replica's synchronized history.
+- `GET /cache` reports the front-end cache size; `POST /cache/clear` clears it for measurements.
+- `POST /invalidate/<item_number>` is the server-push endpoint used by catalog replicas before writes.
+- `POST /decrement/<item_number>` atomically reserves stock on the primary catalog and synchronizes the new quantity.
 
-See `docs/design.md` for the system design, tradeoffs, limitations, and run instructions. `docs/sample-output.txt` contains output captured from a local end-to-end run.
+## Performance measurements
+
+With the Compose stack running, run:
+
+```powershell
+python benchmark.py --iterations 20
+```
+
+The script reports average read miss and hit times, purchase time, catalog update time, and the first read after invalidation. It raises stock before purchase measurements, so use a disposable database volume if preserving the current inventory matters. Run at least three times and enter the measured values and host details in `docs/performance.md`; performance varies by machine.
+
+See [docs/design.md](docs/design.md) for the design, tradeoffs, limitations, and request flow. `docs/sample-output.txt` records the Lab 1 run; add actual Lab 2 output after running the replicated Compose deployment.
