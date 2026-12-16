@@ -16,6 +16,8 @@ On a cache miss, the front end uses round-robin selection and health checks to c
 
 Before changing price or stock, a catalog replica sends `POST /invalidate/<id>` to the front end. If invalidation fails, the write is aborted so the system does not knowingly leave stale cached book details after an update.
 
+A cache miss captures the current generation before contacting the catalog. Every invalidation and clear advances the generation under the same lock, even if the item was absent. A delayed reply may satisfy its original overlapping read, but cannot refill the cache after the generation changes. Each catalog serializes item reads with writes so a read cannot sample old stock between that replica's invalidation and commit. This conservative approach can skip unrelated cache fills and delay other reads during replication. It assumes a single process per service.
+
 Catalog replica 1 is the primary for purchase decrements. Its `/decrement/<id>` operation serializes inventory writes, invalidates cached info, asks replica 2 to set the same remaining quantity, and then commits the local change. This keeps two simultaneous purchases from independently decrementing separate stock copies. Other catalog updates follow the same invalidation and peer replication pattern. Read queries can use either replica.
 
 Replica 2 imports a snapshot from replica 1 when starting. In Compose, replica 1 reuses the Lab 1 `catalog_data` volume so existing values remain available; replica 2 has a separate named volume.
@@ -38,6 +40,6 @@ The peer protocol is not a consensus algorithm. A process failure between peer a
 
 ## Performance evaluation
 
-`benchmark.py` reports average cold-cache read, warm-cache read, purchase, catalog update, and post-invalidation read latency. Catalog update timing includes cache invalidation and peer replication. The local five-service HTTP evaluation and measured results are recorded in `docs/performance.md`; it excludes container and separate-machine network overhead. Docker measurements should be added after the Compose deployment is available.
+`benchmark.py` reports average cold-cache read, warm-cache read, purchase, catalog update, and post-invalidation read latency. Catalog update timing includes cache invalidation and peer replication. The local five-service HTTP evaluation and measured results are recorded in `docs/performance.md`; it excludes container and separate-machine network overhead. Separate Docker tables record three 20-iteration rounds each before and after the concurrent cache-fill fix. The regression test delays a catalog response across invalidation and verifies the next read fetches fresh stock.
 
 Possible extensions include durable write-ahead replication, automatic conflict recovery, purchase idempotency keys, request tracing, and latency percentiles.
