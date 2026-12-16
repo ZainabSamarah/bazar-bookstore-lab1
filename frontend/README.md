@@ -24,4 +24,5 @@ The front end listens on port 8000 in this local setup. `CATALOG_URL` and `ORDER
 - `GET /search/<topic>` forwards to the catalog.
 - `GET /info/<item_number>` forwards to the catalog.
 - `POST /purchase/<item_number>` forwards to the order service.
+- `GET /orders` reads order history from a healthy order replica without caching it.
 - `GET /health` reports the front-end service status.
