@@ -2,8 +2,10 @@ import os
 import sqlite3
 from pathlib import Path
 
+import requests
 from flask import Flask, jsonify, request
 DB_PATH = Path(os.environ.get("CATALOG_DB_PATH", Path(__file__).with_name("catalog.db")))
+CACHE_URL = os.environ.get("CACHE_URL", "http://127.0.0.1:5000").rstrip("/")
 app = Flask(__name__)
 
 BOOKS = [
@@ -118,6 +120,25 @@ def update_book(item_number):
         if field in data:
             assignments.append(f"{field} = ?")
             values.append(data[field])
+
+    # Reject unknown items before asking the front end to invalidate anything.
+    with sqlite3.connect(DB_PATH) as connection:
+        exists = connection.execute(
+            "SELECT 1 FROM books WHERE id = ?", (item_number,)
+        ).fetchone()
+    if exists is None:
+        return jsonify({"error": "Book not found"}), 404
+
+    # Fail closed so a write cannot leave stale book information in the cache.
+    try:
+        invalidation = requests.post(
+            f"{CACHE_URL}/invalidate/{item_number}", timeout=3
+        )
+    except requests.RequestException:
+        app.logger.exception("Could not invalidate front-end cache")
+        return jsonify({"error": "Cache invalidation failed; update aborted"}), 503
+    if not invalidation.ok:
+        return jsonify({"error": "Cache invalidation failed; update aborted"}), 503
 
     values.append(item_number)
 

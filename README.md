@@ -2,6 +2,11 @@
 
 A three-service online bookstore for four books. The front end exposes a small REST API, the catalog service owns book details and inventory, and the order service checks stock and records purchases.
 
+## Lab 2 progress
+
+- Step 1: The catalog includes the three new Lab 2 books. Existing databases gain missing rows without resetting stock or prices.
+- Step 2: The front end caches successful catalog search and info responses in a bounded LRU cache. Catalog writes invalidate the book-info entry before changing the database; if the cache cannot be reached, the write is aborted. `GET /cache` reports cache use and `POST /cache/clear` clears it for measurements.
+
 ## Architecture and ports
 
 | Service | Port | Main responsibility |

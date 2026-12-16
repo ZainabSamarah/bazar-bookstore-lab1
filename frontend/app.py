@@ -1,6 +1,8 @@
 """Front-end API that routes user requests to catalog and order services."""
 
 import os
+from collections import OrderedDict
+from threading import RLock
 from urllib.parse import quote
 
 import requests
@@ -8,8 +10,11 @@ from flask import Flask, jsonify
 
 CATALOG_URL = os.environ.get("CATALOG_URL", "http://127.0.0.1:5001").rstrip("/")
 ORDER_URL = os.environ.get("ORDER_URL", "http://127.0.0.1:5002").rstrip("/")
+CACHE_MAX_ITEMS = max(0, int(os.environ.get("CACHE_MAX_ITEMS", "128")))
 
 app = Flask(__name__)
+cache = OrderedDict()
+cache_lock = RLock()
 
 
 def forward_request(method, url):
@@ -29,6 +34,35 @@ def forward_request(method, url):
     return jsonify(payload), response.status_code
 
 
+def cached_catalog_get(key, url):
+    """Serve recent catalog reads from a bounded in-memory LRU cache."""
+    with cache_lock:
+        if key in cache:
+            cache.move_to_end(key)
+            app.logger.info("Catalog cache hit: %s", key)
+            return jsonify(cache[key]), 200
+
+    app.logger.info("Catalog cache miss: %s", key)
+    try:
+        response = requests.get(f"{CATALOG_URL}{url}", timeout=10)
+    except requests.RequestException:
+        app.logger.exception("Could not reach catalog service")
+        return jsonify({"error": "A backend service is unavailable"}), 503
+    try:
+        payload = response.json()
+    except ValueError:
+        return jsonify({"error": "A backend service returned invalid JSON"}), 502
+
+    if response.status_code == 200 and CACHE_MAX_ITEMS:
+        with cache_lock:
+            cache[key] = payload
+            cache.move_to_end(key)
+            while len(cache) > CACHE_MAX_ITEMS:
+                evicted_key, _ = cache.popitem(last=False)
+                app.logger.info("Evicted least-recently-used entry: %s", evicted_key)
+    return jsonify(payload), response.status_code
+
+
 @app.get("/health")
 def health():
     return jsonify({"status": "ok", "service": "frontend"})
@@ -38,19 +72,43 @@ def health():
 def search(topic):
     encoded_topic = quote(topic, safe="")
     app.logger.info("Searching catalog for topic: %s", topic)
-    return forward_request("GET", f"{CATALOG_URL}/search/{encoded_topic}")
+    return cached_catalog_get(
+        ("search", topic.strip().casefold()), f"/search/{encoded_topic}"
+    )
 
 
 @app.get("/info/<int:item_number>")
 def book_info(item_number):
     app.logger.info("Requesting catalog information for book %s", item_number)
-    return forward_request("GET", f"{CATALOG_URL}/info/{item_number}")
+    return cached_catalog_get(("info", item_number), f"/info/{item_number}")
 
 
 @app.post("/purchase/<int:item_number>")
 def purchase(item_number):
     app.logger.info("Forwarding purchase request for book %s", item_number)
     return forward_request("POST", f"{ORDER_URL}/purchase/{item_number}")
+
+
+@app.post("/invalidate/<int:item_number>")
+def invalidate(item_number):
+    """Remove one book's cached info before a catalog write."""
+    with cache_lock:
+        removed = cache.pop(("info", item_number), None) is not None
+    app.logger.info("Invalidated info for book %s (removed=%s)", item_number, removed)
+    return jsonify({"invalidated": item_number, "removed": removed})
+
+
+@app.get("/cache")
+def cache_stats():
+    with cache_lock:
+        return jsonify({"items": len(cache), "capacity": CACHE_MAX_ITEMS})
+
+
+@app.post("/cache/clear")
+def clear_cache():
+    with cache_lock:
+        cache.clear()
+    return jsonify({"cleared": True})
 
 
 if __name__ == "__main__":

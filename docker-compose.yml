@@ -3,6 +3,7 @@ services:
     build: ./catalog
     environment:
       CATALOG_DB_PATH: /data/catalog.db
+      CACHE_URL: http://frontend:5000
     ports:
       - "5001:5001"
     volumes:
