@@ -11,6 +11,9 @@ BOOKS = [
     (2, "RPCs for Noobs", "distributed systems", 50, 5),
     (3, "Xen and the Art of Surviving Undergraduate School", "undergraduate school", 45, 5),
     (4, "Cooking for the Impatient Undergrad", "undergraduate school", 35, 5),
+    (5, "How to finish Project 3 on time", "distributed systems", 55, 5),
+    (6, "Why theory classes are so hard.", "computer science", 45, 5),
+    (7, "Spring in the Pioneer Valley", "fiction", 30, 5),
 ]
 
 
@@ -27,21 +30,15 @@ def initialize_database():
             )
         """)
 
-        count = connection.execute(
-            "SELECT COUNT(*) FROM books"
-        ).fetchone()[0]
-
-        if count == 0:
-            connection.executemany(
-                """
-                INSERT INTO books (id, title, topic, price, quantity)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                BOOKS,
-            )
-            print("Catalog initialized with four books.")
-        else:
-            print(f"Catalog already has {count} books; keeping existing data.")
+        # Add any missing Lab 2 books without resetting data already in the catalog.
+        cursor = connection.executemany(
+            """
+            INSERT OR IGNORE INTO books (id, title, topic, price, quantity)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            BOOKS,
+        )
+        print(f"Catalog contains seven books ({cursor.rowcount} added).")
 
 
 @app.get("/search/<path:topic>")
