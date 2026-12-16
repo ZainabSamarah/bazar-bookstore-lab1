@@ -1,0 +1,15 @@
+Lab 1 Docker Compose verification | 2026-12-16
+Source: d56cc6e. Project: bazarlab1testd56cc6e.
+Separate test volumes and network. Host port mappings were omitted to avoid conflicts with Lab 2.
+The frontend container checked all three health endpoints, searched for distributed systems,
+purchased book 2 and verified the stock decrement and new order. Services were stopped after the test.
+
+NAME                              IMAGE                           COMMAND           SERVICE    CREATED          STATUS                    PORTS
+bazarlab1testd56cc6e-catalog-1    bazarlab1testd56cc6e-catalog    "python app.py"   catalog    17 seconds ago   Up 17 seconds (healthy)   5001/tcp
+bazarlab1testd56cc6e-frontend-1   bazarlab1testd56cc6e-frontend   "python app.py"   frontend   17 seconds ago   Up 6 seconds (healthy)    5000/tcp
+bazarlab1testd56cc6e-order-1      bazarlab1testd56cc6e-order      "python app.py"   order      17 seconds ago   Up 11 seconds (healthy)   5002/tcp
+[{'service': 'frontend', 'status': 'ok'}, {'service': 'catalog', 'status': 'ok'}, {'service': 'order', 'status': 'ok'}]
+[{'id': 1, 'title': 'How to get a good grade in DOS in 40 minutes a day'}, {'id': 2, 'title': 'RPCs for Noobs'}]
+{'price': 50.0, 'quantity': 5, 'title': 'RPCs for Noobs'} 201 {'item_number': 2, 'order_id': 1, 'price': 50.0, 'remaining_stock': 4, 'title': 'RPCs for Noobs'}
+{'price': 50.0, 'quantity': 4, 'title': 'RPCs for Noobs'} [{'book_title': 'RPCs for Noobs', 'id': 1, 'item_number': 2, 'price': 50.0, 'purchased_at': '2026-12-16 21:03:23'}]
+PASS: Lab 1 Docker checks

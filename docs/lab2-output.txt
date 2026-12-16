@@ -1,0 +1,59 @@
+Docker Compose / 2026-12-16 / base 34c6aa3 + catalog requirements fix
+Startup summary from PowerShell: catalog1, catalog2, order1, order2, frontend all healthy.
+Host HTTP checks and three consecutive benchmark runs (20 iterations each)
+GET 8000 health 200 {'service': 'frontend', 'status': 'ok'}
+GET 5001 health 200 {'service': 'catalog', 'status': 'ok'}
+GET 5002 health 200 {'service': 'order', 'status': 'ok'}
+POST 8000 cache/clear 200 {'cleared': True}
+GET 8000 search/distributed%20systems 200 [{'id': 1, 'title': 'How to get a good grade in DOS in 40 minutes a day'}, {'id': 2, 'title': 'RPCs for Noobs'}, {'id': 5, 'title': 'How to finish Project 3 on time'}]
+GET 8000 info/5 200 {'price': 55.0, 'quantity': 5, 'title': 'How to finish Project 3 on time'}
+GET 8000 info/5 200 {'price': 55.0, 'quantity': 5, 'title': 'How to finish Project 3 on time'}
+GET 8000 cache 200 {'capacity': 128, 'items': 2}
+POST 8000 purchase/5 201 {'item_number': 5, 'order_id': 1797454402658318221, 'price': 55.0, 'remaining_stock': 4, 'title': 'How to finish Project 3 on time'}
+GET 8000 cache 200 {'capacity': 128, 'items': 1}
+GET 8000 info/5 200 {'price': 55.0, 'quantity': 4, 'title': 'How to finish Project 3 on time'}
+GET 8000 orders 200 1
+{
+  "iterations": 20,
+  "uncached_read_average_ms": 14.679,
+  "cached_read_average_ms": 11.091,
+  "cached_read_latency_reduction_percent": 24.44,
+  "catalog_update_and_invalidation_average_ms": 23.443,
+  "post_invalidation_read_average_ms": 14.43,
+  "purchase_average_ms": 61.142
+}
+
+{
+  "iterations": 20,
+  "uncached_read_average_ms": 16.833,
+  "cached_read_average_ms": 12.471,
+  "cached_read_latency_reduction_percent": 25.91,
+  "catalog_update_and_invalidation_average_ms": 17.914,
+  "post_invalidation_read_average_ms": 15.092,
+  "purchase_average_ms": 52.355
+}
+
+{
+  "iterations": 20,
+  "uncached_read_average_ms": 27.287,
+  "cached_read_average_ms": 10.324,
+  "cached_read_latency_reduction_percent": 62.17,
+  "catalog_update_and_invalidation_average_ms": 22.07,
+  "post_invalidation_read_average_ms": 17.44,
+  "purchase_average_ms": 56.997
+}
+
+GET 8000 info/5 200 {'price': 55.0, 'quantity': 2, 'title': 'How to finish Project 3 on time'}
+GET 5001 info/5 200 {'price': 55.0, 'quantity': 2, 'title': 'How to finish Project 3 on time'}
+GET 8000 orders 200 61
+GET 5002 orders 200 61
+
+Four consecutive cache-bypassed frontend reads matched catalog1 for book 5.
+Four consecutive frontend order histories matched order1 (61 orders).
+
+Direct Docker network check from the frontend container
+Compared GET /info/5 on catalog1 and catalog2 and GET /orders on order1 and order2.
+Full JSON responses matched within each pair at the end of the three rounds.
+The 61 orders comprise one functional purchase and 60 benchmark purchases.
+Stock: 2 2 Orders: 61 61
+PASS: both replica pairs match
