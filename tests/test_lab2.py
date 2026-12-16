@@ -53,6 +53,31 @@ class Lab2Checks(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_delayed_read_cannot_refill_invalidated_cache(self):
+        from threading import Event
+        from concurrent.futures import ThreadPoolExecutor
+        started, release = Event(), Event()
+
+        def read():
+            with self.frontend.app.test_client() as client:
+                return client.get("/info/5").get_json()
+
+        def fetch(*args, **kwargs):
+            if not started.is_set():
+                started.set()
+                self.assertTrue(release.wait(5))
+                return FakeResponse({"quantity": 5})
+            return FakeResponse({"quantity": 4})
+
+        with patch.object(self.frontend, "next_healthy_replica", return_value="http://catalog"), patch.object(self.frontend.requests, "get", side_effect=fetch), ThreadPoolExecutor(1) as pool:
+            pending = pool.submit(read)
+            self.assertTrue(started.wait(5))
+            self.frontend_client.post("/invalidate/5")
+            release.set()
+            self.assertEqual(pending.result()["quantity"], 5)
+            self.assertEqual(read()["quantity"], 4)
+            self.assertEqual(read()["quantity"], 4)
+
     def test_catalog_migration_preserves_existing_inventory(self):
         with sqlite3.connect(self.catalog.DB_PATH) as db:
             db.execute("DELETE FROM books WHERE id > 4")
