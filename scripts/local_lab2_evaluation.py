@@ -139,6 +139,9 @@ def run_evaluation(iterations=20, runs=3):
             status, search = call(f"{urls['frontend']}/search/distributed%20systems")
             require(status == 200 and [book["id"] for book in search] == [1, 2, 5],
                     "New catalog search failed")
+            status, empty_orders = call(f"{urls['frontend']}/orders")
+            require(status == 200 and empty_orders == [],
+                    "Front-end order-history route failed")
             status, first = call(f"{urls['frontend']}/info/5")
             require(status == 200 and first["quantity"] == 5, "Initial book lookup failed")
             status, cached = call(f"{urls['frontend']}/info/5")
@@ -156,6 +159,9 @@ def run_evaluation(iterations=20, runs=3):
             orders = [call(f"{urls[name]}/orders")[1] for name in ("order1", "order2")]
             require(len(orders[0]) == len(orders[1]) == 1,
                     "Order history did not replicate")
+            status, frontend_orders = call(f"{urls['frontend']}/orders")
+            require(status == 200 and len(frontend_orders) == 1,
+                    "Front-end order history is not available")
 
             _, update = call(f"{urls['catalog1']}/update/5", "PUT", {"quantity": 0})
             require("quantity" in update, "Catalog update failed")
@@ -179,6 +185,7 @@ def run_evaluation(iterations=20, runs=3):
                     "stock_after_purchase_on_both_catalog_replicas": 4,
                     "cache_refreshed_after_purchase": refreshed["quantity"] == 4,
                     "orders_on_both_replicas": [len(orders[0]), len(orders[1])],
+                    "frontend_order_history_count": len(frontend_orders),
                     "out_of_stock_status": 409,
                     "out_of_stock_order_count_unchanged": True,
                 },

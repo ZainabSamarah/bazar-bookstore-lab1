@@ -49,14 +49,68 @@ python -m pip install -r order/requirements.txt
 python -m pip install -r frontend/requirements.txt
 ```
 
-Run five PowerShell terminals from the repository root. Use ports 5001 and 5003 for catalog replicas, 5002 and 5004 for order replicas, and 8000 for the front end. Configure `CATALOG_PEER_URL` on both catalog processes, `CATALOG_SYNC_FROM_URL` on catalog 2, `ORDER_PEER_URL` on both order processes, and `ORDER_SYNC_FROM_URL` on order 2. Both order processes use `CATALOG_URLS=http://127.0.0.1:5001,http://127.0.0.1:5003` for reads and `CATALOG_WRITE_URL=http://127.0.0.1:5001` for atomic stock changes. Set the front end's `CATALOG_URLS` and `ORDER_URLS` to the corresponding comma-separated pairs. Each service accepts a `PORT` environment variable; Docker Compose sets internal ports automatically.
+Open five PowerShell terminals in the repository root, and start the processes in this order. Each code block goes in its own terminal and remains running there.
+
+**Terminal 1 - catalog replica 1:**
+
+```powershell
+$env:PORT = "5001"
+$env:CACHE_URL = "http://127.0.0.1:8000"
+$env:CATALOG_PEER_URL = "http://127.0.0.1:5003"
+python catalog/app.py
+```
+
+**Terminal 2 - catalog replica 2:**
+
+```powershell
+$env:PORT = "5003"
+$env:CATALOG_DB_PATH = "catalog/catalog2.db"
+$env:CACHE_URL = "http://127.0.0.1:8000"
+$env:CATALOG_PEER_URL = "http://127.0.0.1:5001"
+$env:CATALOG_SYNC_FROM_URL = "http://127.0.0.1:5001"
+python catalog/app.py
+```
+
+**Terminal 3 - order replica 1:**
+
+```powershell
+$env:PORT = "5002"
+$env:ORDER_DB_PATH = "order/orders.db"
+$env:CATALOG_URLS = "http://127.0.0.1:5001,http://127.0.0.1:5003"
+$env:CATALOG_WRITE_URL = "http://127.0.0.1:5001"
+$env:ORDER_PEER_URL = "http://127.0.0.1:5004"
+python order/app.py
+```
+
+**Terminal 4 - order replica 2:**
+
+```powershell
+$env:PORT = "5004"
+$env:ORDER_DB_PATH = "order/orders2.db"
+$env:CATALOG_URLS = "http://127.0.0.1:5001,http://127.0.0.1:5003"
+$env:CATALOG_WRITE_URL = "http://127.0.0.1:5001"
+$env:ORDER_PEER_URL = "http://127.0.0.1:5002"
+$env:ORDER_SYNC_FROM_URL = "http://127.0.0.1:5002"
+python order/app.py
+```
+
+**Terminal 5 - front end:**
+
+```powershell
+$env:PORT = "8000"
+$env:CATALOG_URLS = "http://127.0.0.1:5001,http://127.0.0.1:5003"
+$env:ORDER_URLS = "http://127.0.0.1:5002,http://127.0.0.1:5004"
+python frontend/app.py
+```
+
+Replica 1 uses the Lab 1 database path, preserving its existing catalog and order records when those files are present. Replica 2 uses its own database file and copies the current primary data when it starts.
 
 ## REST API
 
 - `GET /search/<topic>` and `GET /info/<item_number>` are client reads. Successful responses are cached by the front end.
 - `POST /purchase/<item_number>` routes to an order replica. Out-of-stock responses use HTTP 409.
 - `PUT /update/<item_number>` changes catalog price or absolute quantity and invalidates cached info first.
-- `GET /orders` returns the selected order replica's synchronized history.
+- `GET /orders` routes to a healthy order replica and returns its synchronized history; order history is not cached.
 - `GET /cache` reports the front-end cache size; `POST /cache/clear` clears it for measurements.
 - `POST /invalidate/<item_number>` is the server-push endpoint used by catalog replicas before writes.
 - `POST /decrement/<item_number>` atomically reserves stock on the primary catalog and synchronizes the new quantity.

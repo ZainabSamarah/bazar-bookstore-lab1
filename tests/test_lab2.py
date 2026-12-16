@@ -45,6 +45,7 @@ class Lab2Checks(unittest.TestCase):
         self.order.initialize_database()
         self.frontend.cache.clear()
         self.frontend.CACHE_MAX_ITEMS = 2
+        self.frontend.replica_positions = {"catalog": 0, "order": 0}
         self.catalog_client = self.catalog.app.test_client()
         self.frontend_client = self.frontend.app.test_client()
         self.order_client = self.order.app.test_client()
@@ -93,6 +94,33 @@ class Lab2Checks(unittest.TestCase):
                 self.frontend_client.get(f"/info/{item}")
         self.assertEqual(len(calls), 4)
         self.assertEqual(list(self.frontend.cache), [("info", 3), ("info", 2)])
+
+    def test_order_history_is_forwarded_to_order_replicas(self):
+        selected = []
+
+        def select_replica(kind, replicas):
+            selected.append(kind)
+            return "http://order1" if len(selected) == 1 else "http://order2"
+
+        def forwarded(method, url):
+            return self.frontend.jsonify([{"replica": url.rsplit("/", 1)[0]}]), 200
+
+        with patch.object(self.frontend, "next_healthy_replica", side_effect=select_replica), \
+             patch.object(self.frontend, "forward_request", side_effect=forwarded) as forward:
+            first = self.frontend_client.get("/orders")
+            second = self.frontend_client.get("/orders")
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(selected, ["order", "order"])
+        self.assertEqual(forward.call_count, 2)
+
+    def test_healthy_replica_selection_uses_round_robin(self):
+        with patch.object(self.frontend.requests, "get", return_value=FakeResponse({"status": "ok"})):
+            chosen = [
+                self.frontend.next_healthy_replica("catalog", ["http://cat1", "http://cat2"])
+                for _ in range(4)
+            ]
+        self.assertEqual(chosen, ["http://cat1", "http://cat2", "http://cat1", "http://cat2"])
 
     def test_catalog_update_invalidates_before_replica_write(self):
         events = []

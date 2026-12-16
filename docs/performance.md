@@ -12,9 +12,9 @@ Three 20-iteration runs were measured with the local five-service HTTP harness o
 
 | Run | Iterations | Uncached read avg (ms) | Cached read avg (ms) | Read latency reduction (%) | Catalog update + invalidation avg (ms) | Post-invalidation read avg (ms) | Purchase avg (ms) | Host details |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| 1 | 20 | 33.144 | 10.734 | 67.61 | 63.685 | 35.829 | 176.031 | Windows 11, Python 3.12.3, local HTTP |
-| 2 | 20 | 34.435 | 11.901 | 65.44 | 61.242 | 49.247 | 183.933 | Windows 11, Python 3.12.3, local HTTP |
-| 3 | 20 | 41.193 | 12.071 | 70.70 | 64.852 | 42.991 | 176.311 | Windows 11, Python 3.12.3, local HTTP |
-| Mean | 20 | 36.257 | 11.569 | 67.92 | 63.260 | 42.689 | 178.758 | Same host and harness |
+| 1 | 20 | 27.122 | 8.247 | 69.59 | 58.214 | 36.389 | 205.372 | Windows 11, Python 3.12.3, local HTTP |
+| 2 | 20 | 39.561 | 13.541 | 65.77 | 72.848 | 41.571 | 161.606 | Windows 11, Python 3.12.3, local HTTP |
+| 3 | 20 | 21.683 | 9.097 | 58.05 | 51.931 | 29.872 | 198.440 | Windows 11, Python 3.12.3, local HTTP |
+| Mean | 20 | 29.455 | 10.295 | 64.47 | 60.998 | 35.944 | 188.473 | Same host and harness |
 
-The cached info path reduced measured read latency by about 67.92% on average in this local-process harness. Updates include front-end invalidation and synchronous catalog peer replication. A post-invalidation read takes the cache-miss path. Since these runs do not include Docker or separate-machine network latency, run `benchmark.py` against the Compose deployment before presenting containerized performance as a measured result. These measurements describe this lab implementation and host; they are not production capacity claims.
+The cached info path reduced measured read latency by about 64.47% on average in this local-process harness. Updates include front-end invalidation and synchronous catalog peer replication. A post-invalidation read takes the cache-miss path. Since these runs do not include Docker or separate-machine network latency, run `benchmark.py` against the Compose deployment before presenting containerized performance as a measured result. These measurements describe this lab implementation and host; they are not production capacity claims.

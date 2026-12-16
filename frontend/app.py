@@ -105,6 +105,15 @@ def purchase(item_number):
     return forward_request("POST", f"{replica}/purchase/{item_number}")
 
 
+@app.get("/orders")
+def orders():
+    """Return order history from one healthy replica without caching it."""
+    replica = next_healthy_replica("order", ORDER_URLS)
+    if replica is None:
+        return jsonify({"error": "Order service is unavailable"}), 503
+    return forward_request("GET", f"{replica}/orders")
+
+
 def next_healthy_replica(kind, replicas):
     """Choose a healthy service instance in round-robin order."""
     if not replicas:

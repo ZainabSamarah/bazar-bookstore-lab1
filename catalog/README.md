@@ -1,6 +1,6 @@
 # Catalog Service
 
-The catalog service stores four books in SQLite and provides REST endpoints for searching books, viewing book details, and updating price or stock.
+The catalog service stores the four Lab 1 books plus the three titles introduced in Lab 2 in SQLite. It provides REST endpoints for searching books, viewing book details, and updating price or stock.
 
 ## Setup
 
