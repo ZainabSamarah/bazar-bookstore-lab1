@@ -13,3 +13,68 @@ bazarlab1testd56cc6e-order-1      bazarlab1testd56cc6e-order      "python app.py
 {'price': 50.0, 'quantity': 5, 'title': 'RPCs for Noobs'} 201 {'item_number': 2, 'order_id': 1, 'price': 50.0, 'remaining_stock': 4, 'title': 'RPCs for Noobs'}
 {'price': 50.0, 'quantity': 4, 'title': 'RPCs for Noobs'} [{'book_title': 'RPCs for Noobs', 'id': 1, 'item_number': 2, 'price': 50.0, 'purchased_at': '2026-12-16 21:03:23'}]
 PASS: Lab 1 Docker checks
+
+Windows host client verification, 2026-12-16
+FRONTEND_URL=http://127.0.0.1:18080
+python client.py search "distributed systems"
+python client.py info 2
+python client.py purchase 2
+python client.py info 2
+
+NAME                          IMAGE                       COMMAND           SERVICE    CREATED          STATUS                    PORTS
+bazarhostd56cc6e-catalog-1    bazarhostd56cc6e-catalog    "python app.py"   catalog    18 seconds ago   Up 17 seconds (healthy)   5001/tcp
+bazarhostd56cc6e-frontend-1   bazarhostd56cc6e-frontend   "python app.py"   frontend   17 seconds ago   Up 5 seconds (healthy)    127.0.0.1:18080->5000/tcp
+bazarhostd56cc6e-order-1      bazarhostd56cc6e-order      "python app.py"   order      18 seconds ago   Up 11 seconds (healthy)   5002/tcp
+Books in distributed systems:
+  1: How to get a good grade in DOS in 40 minutes a day
+  2: RPCs for Noobs
+RPCs for Noobs (item 2)
+  Price: 50.0
+  In stock: 5
+Purchase successful: RPCs for Noobs
+  Order ID: 1
+  Price: 50.0
+  Remaining stock: 4
+RPCs for Noobs (item 2)
+  Price: 50.0
+  In stock: 4
+frontend-1  |  * Serving Flask app 'app'
+frontend-1  |  * Debug mode: off
+frontend-1  | [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+frontend-1  |  * Running on all addresses (0.0.0.0)
+frontend-1  |  * Running on http://127.0.0.1:5000
+frontend-1  |  * Running on http://172.20.0.4:5000
+frontend-1  | [33mPress CTRL+C to quit[0m
+frontend-1  | 127.0.0.1 - - [16/Dec/2026 21:20:44] "GET /health HTTP/1.1" 200 -
+frontend-1  | 172.20.0.1 - - [16/Dec/2026 21:20:45] "GET /search/distributed%20systems HTTP/1.1" 200 -
+frontend-1  | 172.20.0.1 - - [16/Dec/2026 21:20:46] "GET /info/2 HTTP/1.1" 200 -
+frontend-1  | 172.20.0.1 - - [16/Dec/2026 21:20:46] "[35m[1mPOST /purchase/2 HTTP/1.1[0m" 201 -
+frontend-1  | 172.20.0.1 - - [16/Dec/2026 21:20:46] "GET /info/2 HTTP/1.1" 200 -
+catalog-1   | Catalog initialized with four books.
+catalog-1   |  * Serving Flask app 'app'
+catalog-1   |  * Debug mode: off
+catalog-1   | [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+catalog-1   |  * Running on all addresses (0.0.0.0)
+catalog-1   |  * Running on http://127.0.0.1:5001
+catalog-1   |  * Running on http://172.20.0.2:5001
+order-1     |  * Serving Flask app 'app'
+order-1     |  * Debug mode: off
+order-1     | [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+order-1     |  * Running on all addresses (0.0.0.0)
+order-1     |  * Running on http://127.0.0.1:5002
+order-1     |  * Running on http://172.20.0.3:5002
+order-1     | [33mPress CTRL+C to quit[0m
+order-1     | 127.0.0.1 - - [16/Dec/2026 21:20:39] "GET /health HTTP/1.1" 200 -
+order-1     | 127.0.0.1 - - [16/Dec/2026 21:20:44] "GET /health HTTP/1.1" 200 -
+order-1     | bought book RPCs for Noobs
+order-1     | 172.20.0.4 - - [16/Dec/2026 21:20:46] "[35m[1mPOST /purchase/2 HTTP/1.1[0m" 201 -
+catalog-1   | [33mPress CTRL+C to quit[0m
+catalog-1   | 127.0.0.1 - - [16/Dec/2026 21:20:33] "GET /health HTTP/1.1" 200 -
+catalog-1   | 127.0.0.1 - - [16/Dec/2026 21:20:38] "GET /health HTTP/1.1" 200 -
+catalog-1   | 127.0.0.1 - - [16/Dec/2026 21:20:44] "GET /health HTTP/1.1" 200 -
+catalog-1   | 172.20.0.4 - - [16/Dec/2026 21:20:45] "GET /search/distributed%20systems HTTP/1.1" 200 -
+catalog-1   | 172.20.0.4 - - [16/Dec/2026 21:20:46] "GET /info/2 HTTP/1.1" 200 -
+catalog-1   | 172.20.0.3 - - [16/Dec/2026 21:20:46] "GET /info/2 HTTP/1.1" 200 -
+catalog-1   | 172.20.0.3 - - [16/Dec/2026 21:20:46] "PUT /update/2 HTTP/1.1" 200 -
+catalog-1   | 172.20.0.4 - - [16/Dec/2026 21:20:46] "GET /info/2 HTTP/1.1" 200 -
+PASS: Lab 1 Windows client completed
