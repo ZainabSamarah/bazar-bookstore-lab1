@@ -38,6 +38,6 @@ The peer protocol is not a consensus algorithm. A process failure between peer a
 
 ## Performance evaluation
 
-`benchmark.py` reports average cold-cache read, warm-cache read, purchase, catalog update, and post-invalidation read latency. Catalog update timing includes cache invalidation and peer replication. The local five-service HTTP evaluation and measured results are recorded in `docs/performance.md`; it excludes container and separate-machine network overhead. Docker measurements should be added after the Compose deployment is available.
+`benchmark.py` reports average cold-cache read, warm-cache read, purchase, catalog update, and post-invalidation read latency. Catalog update timing includes cache invalidation and peer replication. The local five-service HTTP evaluation and measured results are recorded in `docs/performance.md`; it excludes container and separate-machine network overhead. Docker Compose measurements and results are also included there.
 
 Possible extensions include durable write-ahead replication, automatic conflict recovery, purchase idempotency keys, request tracing, and latency percentiles.
