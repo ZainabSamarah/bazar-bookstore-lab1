@@ -25,13 +25,17 @@ The Windows host ran `python benchmark.py --iterations 20` three times against f
 
 ![Docker Compose catalog read latency chart](docker-read-latency.svg)
 
-The chart compares the Docker mean uncached read, warm cached read, and first read after invalidation. Its 42.37% reduction is calculated from the overall mean latencies (19.600 ms and 11.295 ms). The table's 37.51% is the mean of the three per-round percentage reductions; these are two valid aggregation methods.
+The read chart compares uncached and warm cached reads, and the first read after invalidation, which follows the cache-miss path. Its 42.37% reduction is calculated from the overall mean latencies (19.600 ms and 11.295 ms). The table's 37.51% is the mean of the three per-round percentage reductions; these are two valid aggregation methods. Purchases and catalog updates are writes, so neither is served from the read cache. Their timings are shown separately below; there is no cached-versus-uncached purchase pair in this design.
 
-| Round | Uncached | Cached | Reduction (%) | Update + invalidation | After invalidation | Purchase |
+![Docker Compose purchase and catalog update latency chart](docker-write-latency.svg)
+
+The write-path chart compares purchase response time, catalog update including invalidation/replication, and the first read after invalidation. A purchase is slower because it checks and decrements stock and stores and replicates an order; an update includes invalidation and catalog peer synchronization.
+
+| Round | Uncached read (ms) | Cached read (ms) | Read reduction (%) | Update + invalidation (ms) | First read after invalidation (ms) | Purchase (ms) |
 |---|---:|---:|---:|---:|---:|---:|
 | 1 | 14.679 | 11.091 | 24.440 | 23.443 | 14.430 | 61.142 |
 | 2 | 16.833 | 12.471 | 25.910 | 17.914 | 15.092 | 52.355 |
 | 3 | 27.287 | 10.324 | 62.170 | 22.070 | 17.440 | 56.997 |
 | Mean | 19.600 | 11.295 | 37.507 | 21.142 | 15.654 | 56.831 |
 
-Cached reads were faster in all three rounds. Uncached latency varied most in round 3. See [Docker checks and raw measurements](lab2-output.txt).
+Cached reads were faster in all three rounds. The separate local and Docker environments have different network overhead, so compare results within each table rather than treating them as the same test environment. Uncached Docker read latency varied most in round 3. See [Docker checks and raw measurements](lab2-output.txt).
