@@ -19,10 +19,13 @@ Three 20-iteration runs were measured with the local five-service HTTP harness o
 
 The cached info path reduced measured read latency by about 64.47% on average in this local-process harness. Updates include front-end invalidation and synchronous catalog peer replication. A post-invalidation read takes the cache-miss path. The Docker results below use a different host environment. These measurements describe this lab implementation and host; they are not production capacity claims.
 
-
 ## Docker Compose results (2026-12-16)
 
 The Windows host ran `python benchmark.py --iterations 20` three times against five healthy containers in project `bazarlab2test34c6aa3` with separate test volumes. The catalog image includes the missing requests dependency. Times are HTTP round trips in milliseconds, excluding startup. Each round resets book 5 stock to 22 before purchases. The percentage column averages per-round reductions.
+
+![Docker Compose catalog read latency chart](docker-read-latency.svg)
+
+The chart compares the Docker mean uncached read, warm cached read, and first read after invalidation. Its 42.37% reduction is calculated from the overall mean latencies (19.600 ms and 11.295 ms). The table's 37.51% is the mean of the three per-round percentage reductions; these are two valid aggregation methods.
 
 | Round | Uncached | Cached | Reduction (%) | Update + invalidation | After invalidation | Purchase |
 |---|---:|---:|---:|---:|---:|---:|
