@@ -19,6 +19,7 @@ CACHE_MAX_ITEMS = max(0, int(os.environ.get("CACHE_MAX_ITEMS", "128")))
 app = Flask(__name__)
 cache = OrderedDict()
 cache_lock = RLock()
+cache_epoch = 0  # One generation counter, independent of the number of books.
 replica_lock = RLock()
 replica_positions = {"catalog": 0, "order": 0}
 
@@ -44,6 +45,7 @@ def cached_catalog_get(key, url, use_cache=True):
     """Serve a catalog read from LRU storage or fetch it from a replica."""
     if use_cache:
         with cache_lock:
+            read_epoch = cache_epoch
             if key in cache:
                 cache.move_to_end(key)
                 app.logger.info("Catalog cache hit: %s", key)
@@ -65,6 +67,9 @@ def cached_catalog_get(key, url, use_cache=True):
 
     if use_cache and response.status_code == 200 and CACHE_MAX_ITEMS:
         with cache_lock:
+            # A delayed HTTP response must not undo an intervening invalidation.
+            if read_epoch != cache_epoch:
+                return jsonify(payload), response.status_code
             cache[key] = payload
             cache.move_to_end(key)
             while len(cache) > CACHE_MAX_ITEMS:
@@ -135,7 +140,9 @@ def next_healthy_replica(kind, replicas):
 @app.post("/invalidate/<int:item_number>")
 def invalidate(item_number):
     """Remove one book's cached info before a catalog write."""
+    global cache_epoch
     with cache_lock:
+        cache_epoch += 1
         removed = cache.pop(("info", item_number), None) is not None
     app.logger.info("Invalidated info for book %s (removed=%s)", item_number, removed)
     return jsonify({"invalidated": item_number, "removed": removed})
@@ -149,7 +156,9 @@ def cache_stats():
 
 @app.post("/cache/clear")
 def clear_cache():
+    global cache_epoch
     with cache_lock:
+        cache_epoch += 1
         cache.clear()
     return jsonify({"cleared": True})
 

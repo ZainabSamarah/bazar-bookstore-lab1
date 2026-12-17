@@ -19,7 +19,28 @@ Three 20-iteration runs were measured with the local five-service HTTP harness o
 
 The cached info path reduced measured read latency by about 64.47% on average in this local-process harness. Updates include front-end invalidation and synchronous catalog peer replication. A post-invalidation read takes the cache-miss path. The Docker results below use a different host environment. These measurements describe this lab implementation and host; they are not production capacity claims.
 
-## Docker Compose results (2026-12-16)
+## Docker Compose recheck after cache fix (2026-12-16)
+
+Three rounds of 20 iterations ran against five healthy containers with dedicated test volumes. The final checks confirmed all 60 benchmark orders on both order replicas and matching catalog stock on both catalog replicas. Full logs are recorded in [lab2-output.txt](lab2-output.txt); Lab 1 client commands and output are in [lab1-docker.txt](lab1-docker.txt).
+
+![Docker Compose read latency after cache fix](docker-read-latency-after-fix.svg)
+
+The graph compares uncached reads, warm cached reads, and the first read after invalidation. The ratio of the mean uncached and cached times is a 44.61% reduction. Averaging the three round-level reductions gives 45.12%; both calculations are shown to make the aggregation clear.
+
+![Docker Compose purchase and update latency after cache fix](docker-write-latency-after-fix.svg)
+
+Purchases and catalog updates are writes and bypass the read cache. Purchase latency includes inventory decrement and order recording/replication. Catalog update latency includes invalidation and catalog replica synchronization; it does not isolate invalidation overhead.
+
+| Round | Uncached read (ms) | Cached read (ms) | Read reduction (%) | Update + invalidation (ms) | First read after invalidation (ms) | Purchase (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 23.454 | 13.942 | 40.560 | 14.263 | 17.075 | 56.702 |
+| 2 | 17.190 | 7.923 | 53.910 | 20.904 | 15.162 | 54.163 |
+| 3 | 17.353 | 10.259 | 40.880 | 22.077 | 16.210 | 56.569 |
+| Mean | 19.332 | 10.708 | 45.117 | 19.081 | 16.149 | 55.811 |
+
+Warm reads were faster in each round. The new run used separate Docker volumes and different host conditions than the earlier Docker run below; the difference between runs cannot be attributed solely to the cache fix.
+
+## Earlier Docker Compose results before the cache-fix recheck (2026-12-16)
 
 The Windows host ran `python benchmark.py --iterations 20` three times against five healthy containers in project `bazarlab2test34c6aa3` with separate test volumes. The catalog image includes the missing requests dependency. Times are HTTP round trips in milliseconds, excluding startup. Each round resets book 5 stock to 22 before purchases. The percentage column averages per-round reductions.
 

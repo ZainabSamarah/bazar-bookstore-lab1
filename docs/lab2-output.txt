@@ -57,3 +57,39 @@ Full JSON responses matched within each pair at the end of the three rounds.
 The 61 orders comprise one functional purchase and 60 benchmark purchases.
 Stock: 2 2 Orders: 61 61
 PASS: both replica pairs match
+
+Docker recheck after cache fix, isolated volumes, 2026-12-16
+NAME                           IMAGE                        COMMAND           SERVICE    CREATED          STATUS                    PORTS
+bazarfix396129485-catalog1-1   bazarfix396129485-catalog1   "python app.py"   catalog1   29 seconds ago   Up 28 seconds (healthy)   127.0.0.1:18501->5001/tcp
+bazarfix396129485-catalog2-1   bazarfix396129485-catalog2   "python app.py"   catalog2   29 seconds ago   Up 22 seconds (healthy)   5001/tcp
+bazarfix396129485-frontend-1   bazarfix396129485-frontend   "python app.py"   frontend   29 seconds ago   Up 5 seconds (healthy)    127.0.0.1:18500->5000/tcp
+bazarfix396129485-order1-1     bazarfix396129485-order1     "python app.py"   order1     29 seconds ago   Up 17 seconds (healthy)   127.0.0.1:18502->5002/tcp
+bazarfix396129485-order2-1     bazarfix396129485-order2     "python app.py"   order2     29 seconds ago   Up 11 seconds (healthy)   5002/tcp
+{
+  "iterations": 20,
+  "uncached_read_average_ms": 23.454,
+  "cached_read_average_ms": 13.942,
+  "cached_read_latency_reduction_percent": 40.56,
+  "catalog_update_and_invalidation_average_ms": 14.263,
+  "post_invalidation_read_average_ms": 17.075,
+  "purchase_average_ms": 56.702
+}
+{
+  "iterations": 20,
+  "uncached_read_average_ms": 17.19,
+  "cached_read_average_ms": 7.923,
+  "cached_read_latency_reduction_percent": 53.91,
+  "catalog_update_and_invalidation_average_ms": 20.904,
+  "post_invalidation_read_average_ms": 15.162,
+  "purchase_average_ms": 54.163
+}
+{
+  "iterations": 20,
+  "uncached_read_average_ms": 17.353,
+  "cached_read_average_ms": 10.259,
+  "cached_read_latency_reduction_percent": 40.88,
+  "catalog_update_and_invalidation_average_ms": 22.077,
+  "post_invalidation_read_average_ms": 16.21,
+  "purchase_average_ms": 56.569
+}
+PASS: 3 rounds, 60 orders, stock 2, replicas match

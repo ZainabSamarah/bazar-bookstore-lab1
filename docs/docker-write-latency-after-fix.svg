@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="480" viewBox="0 0 900 480" role="img" aria-labelledby="title desc">
+<title id="title">Purchase and catalog update latency after cache fix</title>
+<desc id="desc">Mean response times from three Docker benchmark rounds: purchase 55.811 milliseconds, catalog update including invalidation and replication 19.081 milliseconds, and first read after invalidation 16.149 milliseconds.</desc>
+<rect width="900" height="480" fill="#fff"/>
+<text x="450" y="40" text-anchor="middle" font-family="Arial,sans-serif" font-size="23" font-weight="700" fill="#172033">Docker Compose: write and refresh latency</text>
+<text x="450" y="67" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" fill="#4b5563">Mean HTTP round trip · three runs · 20 iterations per run · ms/request</text>
+<g font-family="Arial,sans-serif" font-size="14" fill="#374151">
+<text x="78" y="125">Purchase (write; cache bypassed)</text>
+<text x="78" y="225">Catalog update + invalidation</text>
+<text x="78" y="325">First read after invalidation (cache miss)</text>
+</g>
+<g>
+<rect x="355" y="96" width="318.92" height="54" rx="6" fill="#7c3aed"/>
+<rect x="355" y="196" width="109.03" height="54" rx="6" fill="#ea580c"/>
+<rect x="355" y="296" width="92.28" height="54" rx="6" fill="#2563eb"/>
+</g>
+<g font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#111827">
+<text x="686" y="130">55.811 ms</text><text x="477" y="230">19.081 ms</text><text x="459" y="330">16.149 ms</text>
+</g>
+<g stroke="#d1d5db" stroke-width="1">
+<line x1="355" y1="385" x2="775" y2="385"/>
+<line x1="355" y1="380" x2="355" y2="391"/><line x1="475" y1="380" x2="475" y2="391"/><line x1="595" y1="380" x2="595" y2="391"/><line x1="715" y1="380" x2="715" y2="391"/><line x1="775" y1="380" x2="775" y2="391"/>
+</g>
+<g font-family="Arial,sans-serif" font-size="13" fill="#4b5563" text-anchor="middle">
+<text x="355" y="412">0</text><text x="475" y="412">20</text><text x="595" y="412">40</text><text x="715" y="412">60</text><text x="775" y="412">70 ms</text>
+</g>
+<text x="450" y="454" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" fill="#4b5563">Purchases are writes, so there is no cached/uncached purchase pair.</text>
+</svg>
